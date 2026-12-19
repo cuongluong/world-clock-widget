@@ -70,7 +70,7 @@ below works in a browser on Windows.
 
    | Name            | Value                                         |
    | --------------- | --------------------------------------------- |
-   | `APP_ID_PREFIX` | Your prefix from step 3, e.g. `com.yourlastname` |
+   | `APP_ID_PREFIX` | Your prefix from step 3, e.g. `com.yourlastname` (without `.worldclock`) |
 
 8. **Run the upload**: Actions → Build → **Run workflow**, tick **Upload to
    TestFlight**, then **Run workflow**.

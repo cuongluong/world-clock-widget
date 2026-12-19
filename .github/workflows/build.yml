@@ -58,10 +58,25 @@ jobs:
             exit 1
           fi
 
+      - name: Tidy the app ID prefix
+        # Accepts "com.name", " com.name " or "com.name.worldclock" alike.
+        run: |
+          prefix=$(printf '%s' "$APP_ID_PREFIX" | tr -d '[:space:]')
+          prefix=${prefix%.worldclock}
+          echo "App ID will be $prefix.worldclock"
+          echo "APP_ID_PREFIX=$prefix" >> "$GITHUB_ENV"
+
       - name: Generate the Xcode project
         run: |
           brew install xcodegen
           xcodegen generate
+
+      - name: Prepare the signing folders
+        # A fresh build Mac doesn't have these yet; Xcode saves the
+        # downloaded signing profiles into them.
+        run: |
+          mkdir -p "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
 
       - name: Save the App Store Connect key
         run: |
