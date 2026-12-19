@@ -1,0 +1,7 @@
+# Generated on the build machine by XcodeGen
+*.xcodeproj
+App/Info.plist
+Widget/Info.plist
+build/
+DerivedData/
+.DS_Store
