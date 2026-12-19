@@ -26,25 +26,28 @@ struct HowToView: View {
             )
             .ignoresSafeArea()
 
-            VStack(alignment: .leading, spacing: 24) {
-                Text("Add the World Clock widget")
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .top, spacing: 14) {
-                        Text("\(index + 1)")
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
-                            .frame(width: 30, height: 30)
-                            .background(.white.opacity(0.2), in: Circle())
-                        Text(step)
-                            .font(.system(size: 17, weight: .medium, design: .rounded))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    Text("Add the World Clock widget")
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                    ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                        HStack(alignment: .top, spacing: 14) {
+                            Text("\(index + 1)")
+                                .font(.system(size: 17, weight: .bold, design: .rounded))
+                                .frame(width: 30, height: 30)
+                                .background(.white.opacity(0.2), in: Circle())
+                            Text(step)
+                                .font(.system(size: 17, weight: .medium, design: .rounded))
+                        }
                     }
-                }
-                Text("Small shows 2 cities, medium 4 and large 6.")
-                    .font(.system(size: 15, design: .rounded))
-                    .opacity(0.8)
+                    Text("Small shows 2 cities, medium 4 and large 6.")
+                        .font(.system(size: 15, design: .rounded))
+                        .opacity(0.8)
             }
             .foregroundStyle(.white)
             .padding(28)
+            .frame(maxWidth: 560, alignment: .leading)
+            }
         }
     }
 }

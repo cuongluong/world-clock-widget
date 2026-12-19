@@ -16,9 +16,17 @@ on:
 jobs:
   compile:
     name: Check it compiles
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v5
+
+      - name: Use the newest Xcode
+        # Apple only accepts uploads built with Xcode 26 or later.
+        run: |
+          xcode=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$xcode" ]; then echo "::error::No Xcode 26 or later on this build Mac"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
 
       - name: Generate the Xcode project
         run: |
@@ -36,7 +44,7 @@ jobs:
     name: Upload to TestFlight
     needs: compile
     if: github.event_name == 'workflow_dispatch' && inputs.testflight
-    runs-on: macos-15
+    runs-on: macos-26
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -44,6 +52,14 @@ jobs:
       APP_ID_PREFIX: ${{ vars.APP_ID_PREFIX }}
     steps:
       - uses: actions/checkout@v5
+
+      - name: Use the newest Xcode
+        # Apple only accepts uploads built with Xcode 26 or later.
+        run: |
+          xcode=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$xcode" ]; then echo "::error::No Xcode 26 or later on this build Mac"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
 
       - name: Check the settings are filled in
         run: |
