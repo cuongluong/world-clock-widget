@@ -43,10 +43,10 @@ struct HowToView: View {
                     Text("Small shows 2 cities, medium 4 and large 6.")
                         .font(.system(size: 15, design: .rounded))
                         .opacity(0.8)
-            }
-            .foregroundStyle(.white)
-            .padding(28)
-            .frame(maxWidth: 560, alignment: .leading)
+                }
+                .foregroundStyle(.white)
+                .padding(28)
+                .frame(maxWidth: 560, alignment: .leading)
             }
         }
     }
