@@ -18,7 +18,7 @@ jobs:
     name: Check it compiles
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Generate the Xcode project
         run: |
@@ -43,7 +43,7 @@ jobs:
       TEAM_ID: ${{ secrets.TEAM_ID }}
       APP_ID_PREFIX: ${{ vars.APP_ID_PREFIX }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Check the settings are filled in
         run: |

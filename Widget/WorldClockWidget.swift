@@ -9,7 +9,7 @@ struct WorldClockIntent: WidgetConfigurationIntent {
     static var description = IntentDescription("Choose your cities. Small shows 2, medium 4 and large 6.")
 
     @Parameter(title: "Cities", size: [.systemSmall: 2, .systemMedium: 4, .systemLarge: 6])
-    var cities: [CityEntity]
+    var cities: [CityEntity]?
 
     init() {}
 }
@@ -27,12 +27,12 @@ struct ClockProvider: AppIntentTimelineProvider {
     }
 
     func snapshot(for configuration: WorldClockIntent, in context: Context) async -> ClockEntry {
-        ClockEntry(date: .now, cities: Self.cities(from: configuration.cities, family: context.family))
+        ClockEntry(date: .now, cities: Self.cities(from: configuration.cities ?? [], family: context.family))
     }
 
     /// One entry per minute for the next hour, then iOS asks for a new timeline.
     func timeline(for configuration: WorldClockIntent, in context: Context) async -> Timeline<ClockEntry> {
-        let cities = Self.cities(from: configuration.cities, family: context.family)
+        let cities = Self.cities(from: configuration.cities ?? [], family: context.family)
         let start = Calendar.current.dateInterval(of: .minute, for: .now)?.start ?? .now
         let entries = (0..<60).map { minute in
             ClockEntry(date: start.addingTimeInterval(Double(minute) * 60), cities: cities)
