@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// The app itself only explains how to add the widget; the widget does the work.
+/// Choose your cities here; the widget shows them.
 @main
 struct WorldClockApp: App {
     var body: some Scene {
         WindowGroup {
-            HowToView()
+            CitiesView()
         }
     }
 }
@@ -15,7 +15,7 @@ struct HowToView: View {
         "Touch and hold an empty spot on your Home Screen until the apps jiggle.",
         "Tap Edit, then Add Widget.",
         "Search for World Clock and choose small, medium or large.",
-        "Touch and hold the new widget, tap Edit Widget, and pick your cities.",
+        "Touch and hold the new widget, tap Edit Widget, and switch off Use Cities From the App if that widget should have its own.",
     ]
 
     var body: some View {

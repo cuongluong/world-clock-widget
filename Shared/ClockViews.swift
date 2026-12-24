@@ -139,8 +139,8 @@ private struct CityGrid<Cell: View, Strip: View>: View {
 }
 
 struct WorldClockView: View {
-    @Environment(\.widgetFamily) private var family
     let entry: ClockEntry
+    let family: WidgetFamily
 
     var body: some View {
         let page = entry.page(for: family)
@@ -165,8 +165,8 @@ struct WorldClockView: View {
 /// The colors sit behind the widget, so iOS can swap them for glass when the
 /// Home Screen is set to clear or tinted icons.
 struct WorldClockBackground: View {
-    @Environment(\.widgetFamily) private var family
     let entry: ClockEntry
+    let family: WidgetFamily
 
     var body: some View {
         let page = entry.page(for: family)

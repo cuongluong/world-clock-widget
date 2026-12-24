@@ -39,6 +39,38 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build -quiet
 
+  simulator:
+    name: Try the app in a simulator
+    needs: compile
+    if: github.event_name == 'push'
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Use the newest Xcode
+        # Apple only accepts uploads built with Xcode 26 or later.
+        run: |
+          xcode=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$xcode" ]; then echo "::error::No Xcode 26 or later on this build Mac"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Add and remove a city
+        # Signed for the simulator only, so the App Group works.
+        run: |
+          id=$(xcrun simctl list devices available | grep -E '^ +iPhone' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          if ! xcodebuild -project WorldClock.xcodeproj -scheme WorldClock \
+            -destination "id=$id" CODE_SIGN_IDENTITY=- test > test.log 2>&1; then
+            grep -E 'error:|failed' test.log | head -10 | sed 's/^/::error::/'
+            exit 1
+          fi
+
   testflight:
     name: Upload to TestFlight
     needs: compile

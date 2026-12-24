@@ -17,10 +17,13 @@ need a Windows PC, a web browser and your iPhone.
 
 | Path                                 | What it is                                              |
 | ------------------------------------ | ------------------------------------------------------- |
-| `Widget/WorldClockWidget.swift`      | The widget, its settings (your cities) and its timeline |
-| `Widget/ClockViews.swift`            | How the cities look                                     |
-| `Widget/Cities.swift`                | The list of cities you can choose from                  |
-| `App/WorldClockApp.swift`            | The app screen, which explains how to add the widget    |
+| `App/CitiesView.swift`               | The app screen where you choose and order your cities   |
+| `Widget/WorldClockWidget.swift`      | The widget and its timeline                             |
+| `Shared/WidgetModel.swift`           | The widget's settings and the next-cities button        |
+| `Shared/CityStore.swift`             | Your chosen cities, shared by the app and the widget    |
+| `Shared/ClockViews.swift`            | How the cities look                                     |
+| `Shared/Cities.swift`                | The list of cities you can choose from                  |
+| `App/WorldClockApp.swift`            | The app, and its page on how to add the widget          |
 | `project.yml`                        | Project settings; turned into an Xcode project on the build Mac |
 | `.github/workflows/build.yml`        | The cloud build                                         |
 
@@ -87,13 +90,18 @@ TestFlight builds stop working after 90 days. Run step 8 again to get a fresh on
 
 1. Touch and hold an empty spot on the Home Screen until the apps jiggle.
 2. Tap **Edit** → **Add Widget**, search for **World Clock**, and pick a size.
-3. Touch and hold the widget → **Edit Widget** → **Cities** to choose yours.
-   Until you do, it shows New York, Tokyo, London and Singapore (large adds Los
-   Angeles and Berlin).
+3. Open the **World Clock** app to choose your cities and their order. Every
+   widget follows that list. Until you change it, a widget keeps the cities set
+   on it, or shows New York, Tokyo, London and Singapore.
+4. To give one widget its own cities, touch and hold it → **Edit Widget** →
+   switch off **Use Cities From the App**.
+
+The app and the widget share your list through an App Group,
+`group.<your prefix>.worldclock`. The signed build registers it for you.
 
 ## Changing the design
 
 The colors are in `DayPart.gradient` and the hours for each part of the day in
-`DayPart.init(hour:)`, both in `Widget/ClockViews.swift`. To add a city to the
-top of the picker, add it to `featuredPairs` in `Widget/Cities.swift`; every
+`DayPart.init(hour:)`, both in `Shared/ClockViews.swift`. To add a city to the
+top of the picker, add it to `featuredPairs` in `Shared/Cities.swift`; every
 other time zone iOS knows is already searchable.
