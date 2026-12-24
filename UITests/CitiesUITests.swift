@@ -21,4 +21,20 @@ final class CitiesUITests: XCTestCase {
         app.buttons["Remove Tokyo"].tap()
         XCTAssertTrue(app.staticTexts["4 of 12 cities"].waitForExistence(timeout: 10))
     }
+
+    func testFindsCitiesByNameAndCountry() {
+        let app = XCUIApplication()
+        app.launch()
+        let search = app.textFields["search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        for (text, city) in [
+            ("Bremen", "Bremen"), ("Germany", "Bremen"), ("Haifa", "Haifa"),
+            ("Israel", "Haifa"), ("bremen, germany", "Bremen"),
+        ] {
+            search.tap()
+            search.typeText(text)
+            XCTAssertTrue(app.buttons["add \(city)"].waitForExistence(timeout: 10), "\(text) should find \(city)")
+            search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
+        }
+    }
 }

@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 import WidgetKit
 
@@ -6,29 +7,35 @@ struct CitiesView: View {
     @State private var cities = CityStore.load() ?? Array(CityCatalog.defaults.prefix(4))
     @State private var query = ""
     @State private var showsHelp = false
+    /// Places Apple's online lookup found when the built-in list had none.
+    @State private var online: [CityEntity] = []
+    @State private var isLookingUp = false
 
     private var isFull: Bool { cities.count >= CityStore.limit }
 
     private var candidates: [CityEntity] {
         let chosen = Set(cities.map(\.id))
-        let text = query.trimmingCharacters(in: .whitespaces)
-        let matches = text.isEmpty
-            ? CityCatalog.featured
-            : CityCatalog.all.filter { $0.name.localizedStandardContains(text) }
-        return matches.filter { !chosen.contains($0.id) }.sorted { $0.name < $1.name }
+        let matches = trimmedQuery.isEmpty
+            ? CityCatalog.featured.sorted { $0.name < $1.name }
+            : CityCatalog.search(trimmedQuery) + online
+        return matches.filter { !chosen.contains($0.id) }
     }
+
+    private var trimmedQuery: String { query.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    WidgetPreview(cities: cities)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                if query.isEmpty {
+                    Section {
+                        WidgetPreview(cities: cities)
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
                 }
 
                 Section {
-                    TextField("Search cities", text: $query)
+                    TextField("Search city or country", text: $query)
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("search")
                 }
@@ -56,7 +63,8 @@ struct CitiesView: View {
 
                 Section {
                     if candidates.isEmpty {
-                        Text("No other city matches \u{201C}\(query)\u{201D}.").foregroundStyle(.secondary)
+                        Text(isLookingUp ? "Searching\u{2026}" : "No other city matches \u{201C}\(query)\u{201D}.")
+                            .foregroundStyle(.secondary)
                     }
                     ForEach(candidates, id: \.id) { city in
                         Button {
@@ -64,7 +72,12 @@ struct CitiesView: View {
                             query = ""
                         } label: {
                             HStack {
-                                Text(city.name).foregroundStyle(.white)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(city.name).foregroundStyle(.white)
+                                    if !city.country.isEmpty {
+                                        Text(city.country).font(.footnote).foregroundStyle(.secondary)
+                                    }
+                                }
                                 Spacer()
                                 Text(ClockReading(timeZone: city.timeZone, at: .now).difference)
                                     .foregroundStyle(.secondary)
@@ -92,6 +105,27 @@ struct CitiesView: View {
         .tint(Color(hex: 0xA9CDF5))
         .preferredColorScheme(.dark)
         .task { await startFromWidget() }
+        .task(id: trimmedQuery) { await lookUpOnline() }
+    }
+
+    /// Finds towns that aren't built in. Waits for a pause in typing, and only
+    /// asks when the built-in list has nothing.
+    private func lookUpOnline() async {
+        online = []
+        let text = trimmedQuery
+        isLookingUp = text.count >= 3 && CityCatalog.search(text).isEmpty
+        guard isLookingUp else { return }
+        try? await Task.sleep(for: .milliseconds(600))
+        guard !Task.isCancelled else { return }
+        let places = (try? await CLGeocoder().geocodeAddressString(text)) ?? []
+        guard !Task.isCancelled else { return }
+        var seen = Set<String>()
+        online = places.compactMap { place in
+            guard let name = place.locality, let zone = place.timeZone else { return nil }
+            return CityEntity(name: name, zone: zone.identifier, country: place.country ?? "")
+        }
+        .filter { seen.insert($0.id).inserted }
+        isLookingUp = false
     }
 
     private func update(_ change: (inout [CityEntity]) -> Void) {
