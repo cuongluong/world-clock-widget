@@ -22,7 +22,8 @@ need a Windows PC, a web browser and your iPhone.
 | `Shared/WidgetModel.swift`           | The widget's settings and the next-cities button        |
 | `Shared/CityStore.swift`             | Your chosen cities, shared by the app and the widget    |
 | `Shared/ClockViews.swift`            | How the cities look                                     |
-| `Shared/Cities.swift`                | The list of cities you can choose from                  |
+| `Shared/Cities.swift`                | City search and the cities suggested first              |
+| `Shared/CityData.swift`              | Every built-in city, by country and time zone           |
 | `App/WorldClockApp.swift`            | The app, and its page on how to add the widget          |
 | `project.yml`                        | Project settings; turned into an Xcode project on the build Mac |
 | `.github/workflows/build.yml`        | The cloud build                                         |
@@ -97,7 +98,9 @@ TestFlight builds stop working after 90 days. Run step 8 again to get a fresh on
    switch off **Use Cities From the App**.
 
 The app and the widget share your list through an App Group,
-`group.<your prefix>.worldclock`. The signed build registers it for you.
+`group.<your prefix>.worldclock`. Register it once at
+developer.apple.com/account → Identifiers → App Groups, then select it under
+App Groups for both app IDs (the app and its `.widget`).
 
 ## Changing the design
 

@@ -146,38 +146,70 @@ jobs:
           mkdir -p "$RUNNER_TEMP/keys"
           printf '%s' "${{ secrets.ASC_KEY_P8 }}" > "$RUNNER_TEMP/keys/AuthKey.p8"
 
-      - name: Build and sign
+      - name: Build
+        # Built without a certificate: every build Mac is new, and Apple won't
+        # keep issuing development certificates to each one. The next steps
+        # sign with the distribution certificate Apple keeps for the team.
         run: |
           xcodebuild -project WorldClock.xcodeproj -scheme WorldClock \
             -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/WorldClock.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             APP_ID_PREFIX="$APP_ID_PREFIX" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGNING_ALLOWED=NO \
             archive -quiet
 
-      - name: Upload to TestFlight
+      - name: Mark the app group for signing
+        # The real signature copies its permissions from this placeholder one.
         run: |
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          app="$RUNNER_TEMP/WorldClock.xcarchive/Products/Applications/WorldClock.app"
+          sed "s/\$(APP_ID_PREFIX)/$APP_ID_PREFIX/g" Widget/Widget.entitlements > "$RUNNER_TEMP/widget.entitlements"
+          sed "s/\$(APP_ID_PREFIX)/$APP_ID_PREFIX/g" App/App.entitlements > "$RUNNER_TEMP/app.entitlements"
+          codesign -f -s - --entitlements "$RUNNER_TEMP/widget.entitlements" "$app/PlugIns/WorldClockWidget.appex"
+          codesign -f -s - --entitlements "$RUNNER_TEMP/app.entitlements" "$app"
+
+      - name: Sign and check the app group
+        # Without the group the app would upload but never share its cities.
+        run: |
+          options() {
+            cat > "$RUNNER_TEMP/$1.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>$1</string>
             <key>signingStyle</key><string>automatic</string>
             <key>teamID</key><string>$TEAM_ID</string>
           </dict>
           </plist>
           EOF
+          }
+          options export
+          options upload
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/WorldClock.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
             -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          unzip -q "$RUNNER_TEMP"/export/*.ipa -d "$RUNNER_TEMP/signed"
+          for item in "$RUNNER_TEMP"/signed/Payload/*.app "$RUNNER_TEMP"/signed/Payload/*.app/PlugIns/*.appex; do
+            if ! codesign -d --entitlements - --xml "$item" 2>/dev/null | grep -q "group.$APP_ID_PREFIX.worldclock"; then
+              echo "::error::$(basename "$item") was signed without the app group"
+              exit 1
+            fi
+          done
+
+      - name: Upload to TestFlight
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/WorldClock.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/upload.plist" \
+            -exportPath "$RUNNER_TEMP/upload" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
             -authenticationKeyID "$ASC_KEY_ID" \
