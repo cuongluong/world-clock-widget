@@ -40,7 +40,7 @@ struct HowToView: View {
                                 .font(.system(size: 17, weight: .medium, design: .rounded))
                         }
                     }
-                    Text("Small shows 2 cities, medium 4 and large 6.")
+                    Text("Small shows 4 cities and large 6. Medium holds up to 12 and shows 4 at a time; tap its right edge for the next group.\n\nBlue is morning, light purple is afternoon and evening, and dark is night in that city.")
                         .font(.system(size: 15, design: .rounded))
                         .opacity(0.8)
                 }

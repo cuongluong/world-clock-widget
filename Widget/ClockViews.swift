@@ -1,37 +1,28 @@
 import SwiftUI
 import WidgetKit
 
-// MARK: - Sky phase
+// MARK: - Time of day
 
-/// The band color follows the local hour in each city.
-enum SkyPhase {
-    case dawn, day, dusk, night
+/// Each city's color follows its own local hour.
+enum DayPart {
+    case morning, evening, night
 
     init(hour: Int) {
         switch hour {
-        case 5..<7: self = .dawn
-        case 7..<17: self = .day
-        case 17..<19: self = .dusk
+        case 5..<12: self = .morning
+        case 12..<20: self = .evening
         default: self = .night
         }
     }
 
-    var symbol: String {
-        switch self {
-        case .dawn: return "sunrise.fill"
-        case .day: return "sun.max.fill"
-        case .dusk: return "sunset.fill"
-        case .night: return "moon.fill"
-        }
-    }
+    var symbol: String { self == .night ? "moon" : "sun.max" }
 
     var gradient: LinearGradient {
         let colors: [Color]
         switch self {
-        case .dawn: colors = [Color(hex: 0x5A6AA8), Color(hex: 0x9A6F93)]
-        case .day: colors = [Color(hex: 0x3A8BD2), Color(hex: 0x2164A8)]
-        case .dusk: colors = [Color(hex: 0x7D5594), Color(hex: 0x45307A)]
-        case .night: colors = [Color(hex: 0x24276B), Color(hex: 0x16174A)]
+        case .morning: colors = [Color(hex: 0x4F93DA), Color(hex: 0x2B68B4)]
+        case .evening: colors = [Color(hex: 0xA384D0), Color(hex: 0x7450A6)]
+        case .night: colors = [Color(hex: 0x1F2348), Color(hex: 0x0E1026)]
         }
         return LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
     }
@@ -52,13 +43,15 @@ extension Color {
 struct ClockReading {
     let time: String      // "12:50"
     let period: String    // "PM", or "" where the phone uses 24-hour time
-    let phase: SkyPhase
+    let part: DayPart
     let dayOffset: Int    // +1 when the city is already on tomorrow
+    let offsetMinutes: Int // difference from the phone's own time
 
     init(timeZone: TimeZone, at date: Date) {
         var cityCalendar = Calendar(identifier: .gregorian)
         cityCalendar.timeZone = timeZone
-        phase = SkyPhase(hour: cityCalendar.component(.hour, from: date))
+        part = DayPart(hour: cityCalendar.component(.hour, from: date))
+        offsetMinutes = (timeZone.secondsFromGMT(for: date) - TimeZone.current.secondsFromGMT(for: date)) / 60
 
         let formatter = DateFormatter()
         formatter.locale = .current
@@ -87,139 +80,180 @@ struct ClockReading {
         }
     }
 
-    var dayLabel: String {
+    /// "+1d" when the city is on another day, else nil.
+    var shortDay: String? {
+        dayOffset == 0 ? nil : "\(dayOffset > 0 ? "+" : "−")\(abs(dayOffset))d"
+    }
+
+    /// "+5h", "+10:30" or "Same time".
+    var difference: String {
+        guard offsetMinutes != 0 else { return "Same time" }
+        let sign = offsetMinutes > 0 ? "+" : "−"
+        let hours = abs(offsetMinutes) / 60
+        let minutes = abs(offsetMinutes) % 60
+        return minutes == 0 ? "\(sign)\(hours)h" : "\(sign)\(hours):\(String(format: "%02d", minutes))"
+    }
+
+    /// What follows the city name. Long names get the short form so they fit.
+    func detail(for name: String) -> String {
         switch dayOffset {
-        case 0: return "Today"
-        case 1: return "Tomorrow"
-        case -1: return "Yesterday"
-        default: return dayOffset > 0 ? "+\(dayOffset) days" : "\(dayOffset) days"
+        case 0: return difference
+        case 1 where name.count <= 11: return "Tomorrow"
+        case -1 where name.count <= 11: return "Yesterday"
+        default: return shortDay ?? difference
         }
     }
 }
 
 // MARK: - Layout
 
-private struct Item {
-    let index: Int
-    let city: CityEntity
-    let reading: ClockReading
+/// Equal cells, two across. The cities and their colors both use it, so they
+/// always line up. The next-cities strip takes the right edge when there is one.
+private struct CityGrid<Cell: View, Strip: View>: View {
+    static var stripWidth: CGFloat { 30 }
+
+    let count: Int
+    let showsStrip: Bool
+    @ViewBuilder let cell: (Int) -> Cell
+    @ViewBuilder let strip: () -> Strip
+
+    var body: some View {
+        let columns = count > 1 ? 2 : 1
+        let rows = (count + columns - 1) / columns
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                ForEach(0..<rows, id: \.self) { row in
+                    HStack(spacing: 0) {
+                        ForEach(0..<columns, id: \.self) { column in
+                            cell(row * columns + column)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
+                }
+            }
+            if showsStrip {
+                strip().frame(width: Self.stripWidth).frame(maxHeight: .infinity)
+            }
+        }
+    }
 }
 
 struct WorldClockView: View {
     @Environment(\.widgetFamily) private var family
     let entry: ClockEntry
 
-    private var items: [Item] {
-        entry.cities.enumerated().map { index, city in
-            Item(index: index, city: city, reading: ClockReading(timeZone: city.timeZone, at: entry.date))
-        }
-    }
-
     var body: some View {
-        let items = self.items
-        Group {
-            switch family {
-            case .systemLarge:
-                VStack(spacing: 2) {
-                    ForEach(items, id: \.index) { ClockRow(item: $0) }
-                }
-            case .systemMedium:
-                // 2 columns; 2 cities sit side by side, 3 or 4 make a grid.
-                VStack(spacing: 2) {
-                    ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { start in
-                        HStack(spacing: 2) {
-                            ForEach(items[start..<min(start + 2, items.count)], id: \.index) {
-                                ClockTile(item: $0, compact: true)
-                            }
-                        }
-                    }
-                }
-            default:
-                VStack(spacing: 2) {
-                    ForEach(items, id: \.index) { ClockTile(item: $0, compact: false) }
-                }
+        let page = entry.page(for: family)
+        CityGrid(count: page.slots, showsStrip: page.count > 1) { index in
+            if index < page.cities.count {
+                let city = page.cities[index]
+                CityCell(
+                    name: city.name,
+                    reading: ClockReading(timeZone: city.timeZone, at: entry.date),
+                    small: family == .systemSmall
+                )
+            } else {
+                Color.clear
             }
+        } strip: {
+            NextCitiesButton(page: page, listKey: entry.listKey)
         }
         .foregroundStyle(.white)
     }
 }
 
-/// Small and medium: city on top, big time underneath.
-private struct ClockTile: View {
-    let item: Item
-    let compact: Bool
+/// The colors sit behind the widget, so iOS can swap them for glass when the
+/// Home Screen is set to clear or tinted icons.
+struct WorldClockBackground: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: ClockEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 5) {
-                Text(item.city.name)
-                    .font(.system(size: compact ? 13 : 15, weight: .semibold, design: .rounded))
-                    .opacity(0.92)
-                    .lineLimit(1)
-                if item.reading.dayOffset != 0 {
-                    Text(item.reading.dayOffset > 0 ? "+1" : "−1")
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 6))
-                }
-                Spacer(minLength: 4)
-                Image(systemName: item.reading.phase.symbol)
-                    .font(.system(size: compact ? 13 : 15, weight: .semibold))
+        let page = entry.page(for: family)
+        CityGrid(count: page.slots, showsStrip: page.count > 1) { index in
+            if index < page.cities.count {
+                Rectangle().fill(ClockReading(timeZone: page.cities[index].timeZone, at: entry.date).part.gradient)
+            } else {
+                Color(hex: 0x2A3338)
             }
-            Spacer(minLength: 0)
-            TimeText(reading: item.reading, size: compact ? 25 : 31)
+        } strip: {
+            Color(hex: 0x1B222B)
         }
-        .padding(.horizontal, compact ? 12 : 14)
-        .padding(.vertical, compact ? 9 : 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(item.reading.phase.gradient)
     }
 }
 
-/// Large: one full-width row per city.
-private struct ClockRow: View {
-    let item: Item
-
-    var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(item.city.name)
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
-                    .lineLimit(1)
-                Text(item.reading.dayLabel)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
-                    .opacity(0.75)
-            }
-            Spacer(minLength: 8)
-            TimeText(reading: item.reading, size: 28)
-            Image(systemName: item.reading.phase.symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .frame(width: 20)
-        }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(item.reading.phase.gradient)
-    }
-}
-
-/// "12:50" large with a smaller "PM" beside it.
-private struct TimeText: View {
+/// Big time on top, city and difference underneath.
+private struct CityCell: View {
+    let name: String
     let reading: ClockReading
-    let size: CGFloat
+    let small: Bool
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: size * 0.12) {
-            Text(reading.time)
-                .font(.system(size: size, weight: .bold, design: .rounded))
-                .monospacedDigit()
-            if !reading.period.isEmpty {
-                Text(reading.period)
-                    .font(.system(size: size * 0.58, weight: .bold, design: .rounded))
+        VStack(alignment: .leading, spacing: small ? 1 : 2) {
+            HStack(alignment: .firstTextBaseline, spacing: small ? 1 : 2) {
+                Text(reading.time)
+                    .font(.system(size: small ? 15 : 28, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                if !reading.period.isEmpty {
+                    Text(reading.period)
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                }
+                if !small {
+                    Image(systemName: reading.part.symbol)
+                        .font(.system(size: 12, weight: .semibold))
+                        .padding(.leading, 3)
+                        .accessibilityHidden(true)
+                }
+            }
+            .minimumScaleFactor(0.7)
+            .widgetAccentable()
+
+            if small {
+                Text(name).font(.system(size: 11, weight: .semibold, design: .rounded))
+                // Always there, so the cells in a row stay level.
+                Text(reading.shortDay ?? " ")
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .accessibilityHidden(reading.shortDay == nil)
+            } else {
+                HStack(spacing: 4) {
+                    Text(name)
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .minimumScaleFactor(0.8)
+                    Text(reading.detail(for: name))
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .opacity(0.92)
+                        .fixedSize()
+                }
             }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .widgetAccentable()
+        .padding(.leading, small ? 11 : 16)
+        .padding(.trailing, small ? 4 : 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The strip on the right edge: dots for the groups of four, and an arrow.
+private struct NextCitiesButton: View {
+    let page: CityPage
+    let listKey: String
+
+    var body: some View {
+        Button(intent: NextCitiesIntent(listKey: listKey)) {
+            VStack(spacing: 7) {
+                ForEach(0..<page.count, id: \.self) { index in
+                    Circle()
+                        .fill(.white.opacity(index == page.index ? 1 : 0.35))
+                        .frame(width: 6, height: 6)
+                }
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Next cities")
+        .accessibilityValue("Group \(page.index + 1) of \(page.count)")
     }
 }

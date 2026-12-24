@@ -1,13 +1,14 @@
 # World Clock widget
 
-An iPhone home-screen widget that shows the time in up to 6 cities. Each
-city sits in a band colored by its own sky: dawn, day, dusk or night.
+An iPhone home-screen widget that shows the time in up to 12 cities. Each
+city is colored by its own time of day: blue from 5 AM to noon, light purple
+until 8 PM, and dark at night.
 
-| Size   | Cities |
-| ------ | ------ |
-| Small  | 2      |
-| Medium | 4      |
-| Large  | 6      |
+| Size   | Cities                                                       |
+| ------ | ------------------------------------------------------------ |
+| Small  | 4                                                            |
+| Medium | Up to 12, 4 at a time; tap the right edge for the next group |
+| Large  | 6                                                            |
 
 Everything here is built on a Mac in the cloud by GitHub Actions, so you only
 need a Windows PC, a web browser and your iPhone.
@@ -17,7 +18,7 @@ need a Windows PC, a web browser and your iPhone.
 | Path                                 | What it is                                              |
 | ------------------------------------ | ------------------------------------------------------- |
 | `Widget/WorldClockWidget.swift`      | The widget, its settings (your cities) and its timeline |
-| `Widget/ClockViews.swift`            | How the bands look                                      |
+| `Widget/ClockViews.swift`            | How the cities look                                     |
 | `Widget/Cities.swift`                | The list of cities you can choose from                  |
 | `App/WorldClockApp.swift`            | The app screen, which explains how to add the widget    |
 | `project.yml`                        | Project settings; turned into an Xcode project on the build Mac |
@@ -26,7 +27,8 @@ need a Windows PC, a web browser and your iPhone.
 ## Part 1: check it compiles (free, no Apple account)
 
 1. Create a GitHub repository and put these files in it.
-2. Open the repository's **Actions** tab. Each push runs **Build**, and the
+2. Open the repository's **Actions** tab. Each push to any
+   branch runs **Build**, and the
    **Check it compiles** job turns green when the code builds.
 
 Public repositories get unlimited build minutes. Private ones get 2,000 free
@@ -86,12 +88,12 @@ TestFlight builds stop working after 90 days. Run step 8 again to get a fresh on
 1. Touch and hold an empty spot on the Home Screen until the apps jiggle.
 2. Tap **Edit** → **Add Widget**, search for **World Clock**, and pick a size.
 3. Touch and hold the widget → **Edit Widget** → **Cities** to choose yours.
-   Until you do, it shows New York, Tokyo, London, Singapore, Los Angeles and
-   Berlin.
+   Until you do, it shows New York, Tokyo, London and Singapore (large adds Los
+   Angeles and Berlin).
 
 ## Changing the design
 
-The colors are in `SkyPhase.gradient` and the hours for each phase in
-`SkyPhase.init(hour:)`, both in `Widget/ClockViews.swift`. To add a city to the
+The colors are in `DayPart.gradient` and the hours for each part of the day in
+`DayPart.init(hour:)`, both in `Widget/ClockViews.swift`. To add a city to the
 top of the picker, add it to `featuredPairs` in `Widget/Cities.swift`; every
 other time zone iOS knows is already searchable.

@@ -5,7 +5,6 @@ name: Build
 # Actions tab with "Upload to TestFlight" ticked.
 on:
   push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       testflight:
