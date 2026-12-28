@@ -1,14 +1,14 @@
 # World Clock widget
 
-An iPhone home-screen widget that shows the time in up to 6 cities. Each
+An iPhone home-screen widget that shows the time in up to 12 cities. Each
 city is a small window onto its own sky, with the sun, moon and stars where
 they really are right now.
 
-| Size   | Cities |
-| ------ | ------ |
-| Small  | 2      |
-| Medium | 4      |
-| Large  | 6      |
+| Size   | Cities                                                       |
+| ------ | ------------------------------------------------------------ |
+| Small  | 4                                                            |
+| Medium | Up to 12, 4 at a time; tap the right edge for the next group |
+| Large  | 6                                                            |
 
 Everything here is built on a Mac in the cloud by GitHub Actions, so you only
 need a Windows PC, a web browser and your iPhone.
@@ -17,17 +17,23 @@ need a Windows PC, a web browser and your iPhone.
 
 | Path                                 | What it is                                              |
 | ------------------------------------ | ------------------------------------------------------- |
-| `Widget/WorldClockWidget.swift`      | The widget, its settings (your cities) and its timeline |
-| `Widget/ClockViews.swift`            | How the bands look                                      |
-| `Widget/Cities.swift`                | The list of cities you can choose from                  |
-| `App/WorldClockApp.swift`            | The app screen, which explains how to add the widget    |
+| `App/CitiesView.swift`               | The app screen where you choose and order your cities   |
+| `Widget/WorldClockWidget.swift`      | The widget and its timeline                             |
+| `Shared/WidgetModel.swift`           | The widget's settings and the next-cities button        |
+| `Shared/CityStore.swift`             | Your chosen cities, shared by the app and the widget    |
+| `Shared/ClockViews.swift`            | How the cities look                                     |
+| `Shared/Cities.swift`                | City search and the cities suggested first              |
+| `Shared/CityData.swift`              | Every built-in city, by country and time zone           |
+| `Shared/CityCoordinates.swift`       | Where each city is, so the sun sits right in its sky    |
+| `App/WorldClockApp.swift`            | The app, and its page on how to add the widget          |
 | `project.yml`                        | Project settings; turned into an Xcode project on the build Mac |
 | `.github/workflows/build.yml`        | The cloud build                                         |
 
 ## Part 1: check it compiles (free, no Apple account)
 
 1. Create a GitHub repository and put these files in it.
-2. Open the repository's **Actions** tab. Each push runs **Build**, and the
+2. Open the repository's **Actions** tab. Each push to any
+   branch runs **Build**, and the
    **Check it compiles** job turns green when the code builds.
 
 Public repositories get unlimited build minutes. Private ones get 2,000 free
@@ -86,19 +92,32 @@ TestFlight builds stop working after 90 days. Run step 8 again to get a fresh on
 
 1. Touch and hold an empty spot on the Home Screen until the apps jiggle.
 2. Tap **Edit** → **Add Widget**, search for **World Clock**, and pick a size.
-3. Touch and hold the widget → **Edit Widget** → **Cities** to choose yours.
-   Until you do, it shows New York, Tokyo, London, Singapore, Los Angeles and
-   Berlin.
+3. Open the **World Clock** app to choose your cities and their order. Every
+   widget follows that list. Until you change it, a widget keeps the cities set
+   on it, or shows New York, Tokyo, London and Singapore.
+4. To give one widget its own cities, touch and hold it → **Edit Widget** →
+   switch off **Use Cities From the App**.
+
+The app and the widget share your list through an App Group,
+`group.<your prefix>.worldclock`. Register it once at
+developer.apple.com/account → Identifiers → App Groups, then select it under
+App Groups for both app IDs (the app and its `.widget`).
 
 ## Changing the design
 
-Each city is a "sky window": its colors come from how high the sun is in
-that city right now, worked out from the city's latitude and longitude, so
-dawn and dusk follow the real sun through the seasons.
+Each city's sky comes from how high the sun is there right now, worked out
+from the city's latitude and longitude, so dawn and dusk follow the real sun
+through the seasons.
 
-- Sky colors: `Sky.keyframes` in `Widget/ClockViews.swift` (sun height in
+- Sky colors: `Sky.keyframes` in `Shared/ClockViews.swift` (sun height in
   degrees, then the top and bottom color).
 - Sun, moon and stars: `SkyBackdrop`, `SunGlow`, `Moon` and `Stars` in the same file.
-- Cities: `featuredList` in `Widget/Cities.swift`, with coordinates. Every other
-  time zone iOS knows is searchable too; for those the position is estimated
-  from the time zone, so their sunrise can be off by up to an hour or so.
+- To add a city to the top of the picker, add it to `featuredPairs` in
+  `Shared/Cities.swift`. Every other time zone iOS knows is already searchable;
+  a city without its own coordinates uses its time zone's main city.
+
+## Credits
+
+City coordinates are from [GeoNames](https://www.geonames.org), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Time zone positions
+are from the IANA time zone database, which is in the public domain.
