@@ -1,8 +1,8 @@
 # World Clock widget
 
 An iPhone home-screen widget that shows the time in up to 12 cities. Each
-city is colored by its own time of day: blue from 5 AM to noon, light purple
-until 8 PM, and dark at night.
+city is a small window onto its own sky, with the sun, moon and stars where
+they really are right now.
 
 | Size   | Cities                                                       |
 | ------ | ------------------------------------------------------------ |
@@ -24,6 +24,7 @@ need a Windows PC, a web browser and your iPhone.
 | `Shared/ClockViews.swift`            | How the cities look                                     |
 | `Shared/Cities.swift`                | City search and the cities suggested first              |
 | `Shared/CityData.swift`              | Every built-in city, by country and time zone           |
+| `Shared/CityCoordinates.swift`       | Where each city is, so the sun sits right in its sky    |
 | `App/WorldClockApp.swift`            | The app, and its page on how to add the widget          |
 | `project.yml`                        | Project settings; turned into an Xcode project on the build Mac |
 | `.github/workflows/build.yml`        | The cloud build                                         |
@@ -104,7 +105,19 @@ App Groups for both app IDs (the app and its `.widget`).
 
 ## Changing the design
 
-The colors are in `DayPart.gradient` and the hours for each part of the day in
-`DayPart.init(hour:)`, both in `Shared/ClockViews.swift`. To add a city to the
-top of the picker, add it to `featuredPairs` in `Shared/Cities.swift`; every
-other time zone iOS knows is already searchable.
+Each city's sky comes from how high the sun is there right now, worked out
+from the city's latitude and longitude, so dawn and dusk follow the real sun
+through the seasons.
+
+- Sky colors: `Sky.keyframes` in `Shared/ClockViews.swift` (sun height in
+  degrees, then the top and bottom color).
+- Sun, moon and stars: `SkyBackdrop`, `SunGlow`, `Moon` and `Stars` in the same file.
+- To add a city to the top of the picker, add it to `featuredPairs` in
+  `Shared/Cities.swift`. Every other time zone iOS knows is already searchable;
+  a city without its own coordinates uses its time zone's main city.
+
+## Credits
+
+City coordinates are from [GeoNames](https://www.geonames.org), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Time zone positions
+are from the IANA time zone database, which is in the public domain.

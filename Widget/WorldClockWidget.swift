@@ -53,7 +53,7 @@ struct WorldClockWidget: Widget {
             WidgetFace(entry: entry)
         }
         .configurationDisplayName("World Clock")
-        .description("The time in up to 12 cities, each colored by its time of day.")
+        .description("The time in up to 12 cities, each shown as a window onto its sky.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
