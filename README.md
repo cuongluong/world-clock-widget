@@ -1,7 +1,8 @@
 # World Clock widget
 
 An iPhone home-screen widget that shows the time in up to 6 cities. Each
-city sits in a band colored by its own sky: dawn, day, dusk or night.
+city is a small window onto its own sky, with the sun, moon and stars where
+they really are right now.
 
 | Size   | Cities |
 | ------ | ------ |
@@ -91,7 +92,13 @@ TestFlight builds stop working after 90 days. Run step 8 again to get a fresh on
 
 ## Changing the design
 
-The colors are in `SkyPhase.gradient` and the hours for each phase in
-`SkyPhase.init(hour:)`, both in `Widget/ClockViews.swift`. To add a city to the
-top of the picker, add it to `featuredPairs` in `Widget/Cities.swift`; every
-other time zone iOS knows is already searchable.
+Each city is a "sky window": its colors come from how high the sun is in
+that city right now, worked out from the city's latitude and longitude, so
+dawn and dusk follow the real sun through the seasons.
+
+- Sky colors: `Sky.keyframes` in `Widget/ClockViews.swift` (sun height in
+  degrees, then the top and bottom color).
+- Sun, moon and stars: `SkyBackdrop`, `SunGlow`, `Moon` and `Stars` in the same file.
+- Cities: `featuredList` in `Widget/Cities.swift`, with coordinates. Every other
+  time zone iOS knows is searchable too; for those the position is estimated
+  from the time zone, so their sunrise can be off by up to an hour or so.

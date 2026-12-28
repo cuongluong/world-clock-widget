@@ -57,10 +57,10 @@ struct WorldClockWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "WorldClock", intent: WorldClockIntent.self, provider: ClockProvider()) { entry in
             WorldClockView(entry: entry)
-                .containerBackground(for: .widget) { Color.black }
+                .containerBackground(for: .widget) { Color(.systemBackground) }
         }
         .configurationDisplayName("World Clock")
-        .description("The time in up to 6 cities, each colored by its sky.")
+        .description("The time in up to 6 cities, each shown as a window onto its sky.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
