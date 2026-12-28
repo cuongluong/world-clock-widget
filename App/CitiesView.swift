@@ -188,6 +188,8 @@ private struct WidgetPreview: View {
                 .background { WorldClockBackground(entry: entry, family: .systemMedium) }
         }
         .aspectRatio(345 / 162, contentMode: .fit)
+        // Gives the tiles' outer corners the same rounding as on the Home Screen.
+        .containerShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .allowsHitTesting(false)
     }

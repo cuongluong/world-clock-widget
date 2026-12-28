@@ -181,12 +181,15 @@ struct ClockReading {
 
 // MARK: - Layout
 
-/// Rounded sky tiles with small gaps, two across. The text and the skies both
-/// use it, so they always line up. The next-cities strip takes the right edge
-/// when there is one.
+/// Sky tiles with thin seams, two across. The text and the skies both use it,
+/// so they always line up. The next-cities strip takes the right edge when
+/// there is one. The grid is clipped to the widget's own shape, so the outer
+/// corners follow the widget's rounding while the inner corners stay tight:
+/// one widget split into skies, not separate pills.
 private struct CityGrid<Cell: View, Strip: View>: View {
     static var stripWidth: CGFloat { 26 }
-    static var gap: CGFloat { 5 }
+    static var gap: CGFloat { 3 }
+    static var inset: CGFloat { 4 }
 
     let count: Int
     let showsStrip: Bool
@@ -211,12 +214,15 @@ private struct CityGrid<Cell: View, Strip: View>: View {
                 strip().frame(width: Self.stripWidth).frame(maxHeight: .infinity)
             }
         }
-        .padding(Self.gap)
+        .clipShape(ContainerRelativeShape())
+        .padding(Self.inset)
     }
 }
 
+/// The corners where tiles meet. The outer corners come from the widget's
+/// shape (see `CityGrid`).
 private func tileShape(small: Bool) -> RoundedRectangle {
-    RoundedRectangle(cornerRadius: small ? 13 : 17, style: .continuous)
+    RoundedRectangle(cornerRadius: small ? 4 : 5, style: .continuous)
 }
 
 /// The text: city, difference and time on each sky.
